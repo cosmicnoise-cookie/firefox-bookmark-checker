@@ -49,6 +49,40 @@
     flex-wrap: wrap;
     margin-bottom: 12px;
   }
+  .filter-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 12px 0;
+    border-top: 1px solid #eef1f4;
+  }
+  .filter-bar input[type="text"] {
+    flex: 1;
+    min-width: 220px;
+    padding: 7px 11px;
+    border: 1px solid #ccd2da;
+    border-radius: 6px;
+    font-size: 0.88rem;
+  }
+  .filter-bar input[type="text"]:focus {
+    outline: none;
+    border-color: #0060df;
+    box-shadow: 0 0 0 2px rgba(0, 96, 223, 0.15);
+  }
+  .filter-bar select {
+    padding: 7px 10px;
+    border: 1px solid #ccd2da;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    background: #fff;
+  }
+  .filter-count {
+    font-size: 0.84rem;
+    color: #555;
+    margin-left: auto;
+  }
+
   .bulk-actions {
     display: flex;
     gap: 8px;
@@ -127,6 +161,11 @@
     text-decoration: line-through;
     color: #777;
   }
+  .empty-row {
+    text-align: center;
+    color: #666;
+    padding: 20px;
+  }
 
   details.guide {
     background: #fff;
@@ -155,7 +194,7 @@
   details.guide ul, details.guide ol {
     margin: 6px 0 10px 20px;
   }
-  details.guide li { margin-bottom: 4px; }
+  details.guide li { margin-bottom: 5px; }
   .notice-box {
     background: #fff9ec;
     border: 1px solid #f0cf85;
@@ -183,8 +222,20 @@
     <div class="controls">
       <button id="startBtn" disabled>リンク切れチェック開始</button>
       <button id="stopBtn" class="secondary" disabled>停止</button>
-      <label><input type="checkbox" id="onlyIssues" checked> エラー・重複のみ表示</label>
       <label><input type="checkbox" id="appendTimestamp" checked> 出力ファイル名に年月日時分秒を追加（_YYYYMMDD_HHMMSS）</label>
+    </div>
+
+    <div class="filter-bar">
+      <input type="text" id="searchInput" placeholder="タイトルやURLで検索（例: github, blog, ニュース）..." disabled>
+      <select id="statusFilter" disabled>
+        <option value="issues" selected>エラー・重複のみ表示</option>
+        <option value="all">すべて表示</option>
+        <option value="error">接続エラー・タイムアウトのみ</option>
+        <option value="dup">重複URL（2件目以降）のみ</option>
+        <option value="selected">削除選択中のみ</option>
+      </select>
+      <button id="clearSearchBtn" class="secondary" disabled>検索クリア</button>
+      <span class="filter-count" id="filterCountText">表示中: 0 / 0 件</span>
     </div>
 
     <div class="bulk-actions">
@@ -243,16 +294,18 @@
       <h3>2. 整理と書き出し</h3>
       <ol>
         <li><code>bookmarks.html</code> をこの画面に読み込み、「リンク切れチェック開始」を押します。</li>
-        <li>削除したい項目の「削除」にチェックを入れます（一括選択ボタンも使えます）。</li>
+        <li>検索ボックスや状態フィルタ（「すべて表示」「削除選択中のみ」など）を使って確認しながら、削除したい項目の「削除」にチェックを入れます。</li>
         <li>必要に応じて「削除リスト書き出し（HTML / CSV）」で消す項目の控えを保存します。</li>
         <li>「削除を反映したHTMLを書き出す」を押すと、整理済みのHTMLファイルが保存されます（デフォルトで <code>_YYYYMMDD_HHMMSS</code> が付与されます）。</li>
       </ol>
 
-      <h3>3. Firefoxへの反映方法（重要）</h3>
-      <p>HTMLインポートは既存のブックマークに追記されるため、以下の手順で入れ替えてください。</p>
+      <h3>3. Firefoxへの反映方法とフォルダ移動手順（重要）</h3>
+      <p>HTMLインポートは既存のブックマークに追記され、また仕様上、取り込んだ内容が一旦「ブックマークメニュー」の中にまとめて展開されます。以下の手順で入れ替えとフォルダ移動を行ってください。</p>
       <ol>
-        <li>Firefoxの「ブックマークを管理」を開き、「ブックマークメニュー」「ブックマークツールバー」「他のブックマーク」の中身をそれぞれ選択して削除します。</li>
-        <li>「インポートとバックアップ」＞「HTMLからインポート…」から、書き出した整理済みHTMLファイルを読み込みます。</li>
+        <li><strong>既存の中身を空にする：</strong>Firefoxの「ブックマークを管理」を開き、「ブックマークメニュー」「ブックマークツールバー」「他のブックマーク」の中身をそれぞれ選択して削除します（※大元のフォルダ自体は残します）。</li>
+        <li><strong>整理済みHTMLをインポートする：</strong>「インポートとバックアップ」＞「HTMLからインポート…」から、書き出した整理済みHTMLファイルを読み込みます。</li>
+        <li><strong>ツールバーや「他のブックマーク」のフォルダを元の場所へ戻す：</strong>Firefoxの仕様により、インポート直後は「ブックマークメニュー」の中に「ブックマークツールバー」や「他のブックマーク」という名前のフォルダが作られます。それらを開いて中身を全選択し、左側の本来の「ブックマークツールバー」「他のブックマーク」へドラッグ＆ドロップで移動してください。</li>
+        <li><strong>空になった仮フォルダを削除する・並び順を整える：</strong>中身を移し終えて空になった「ブックマークツールバー」「他のブックマーク」の仮フォルダを削除し、必要に応じてフォルダやブックマークをドラッグして元の並び順に整えます。</li>
       </ol>
 
       <div class="notice-box">
@@ -274,8 +327,12 @@
   const fileInput = document.getElementById('fileInput');
   const startBtn = document.getElementById('startBtn');
   const stopBtn = document.getElementById('stopBtn');
-  const onlyIssues = document.getElementById('onlyIssues');
   const appendTimestamp = document.getElementById('appendTimestamp');
+  const searchInput = document.getElementById('searchInput');
+  const statusFilter = document.getElementById('statusFilter');
+  const clearSearchBtn = document.getElementById('clearSearchBtn');
+  const filterCountText = document.getElementById('filterCountText');
+
   const selectErrBtn = document.getElementById('selectErrBtn');
   const selectDupBtn = document.getElementById('selectDupBtn');
   const clearSelBtn = document.getElementById('clearSelBtn');
@@ -355,6 +412,9 @@
       updateStats();
       resultTable.style.display = 'table';
       startBtn.disabled = items.length === 0;
+      searchInput.disabled = false;
+      statusFilter.disabled = false;
+      clearSearchBtn.disabled = false;
       selectErrBtn.disabled = false;
       selectDupBtn.disabled = false;
       clearSelBtn.disabled = false;
@@ -405,11 +465,29 @@
     exportCleanedBtn.textContent = `削除を反映したHTMLを書き出す（${delCount}件削除）`;
   }
 
+  function matchesFilter(item) {
+    const mode = statusFilter.value;
+    if (mode === 'issues' && !(item.isDup || item.isError)) return false;
+    if (mode === 'error' && !item.isError) return false;
+    if (mode === 'dup' && !item.isDup) return false;
+    if (mode === 'selected' && !item.checked) return false;
+
+    const query = searchInput.value.trim().toLowerCase();
+    if (query) {
+      const inTitle = item.title.toLowerCase().includes(query);
+      const inUrl = item.url.toLowerCase().includes(query);
+      if (!inTitle && !inUrl) return false;
+    }
+    return true;
+  }
+
   function renderTable() {
     resultBody.innerHTML = '';
+    let visibleCount = 0;
+
     items.forEach((item, index) => {
-      const isIssue = item.isDup || item.isError;
-      if (onlyIssues.checked && !isIssue) return;
+      if (!matchesFilter(item)) return;
+      visibleCount++;
 
       const tr = document.createElement('tr');
       if (item.checked) tr.classList.add('marked-delete');
@@ -428,6 +506,14 @@
       `;
       resultBody.appendChild(tr);
     });
+
+    filterCountText.textContent = `表示中: ${visibleCount} / ${items.length} 件`;
+
+    if (items.length > 0 && visibleCount === 0) {
+      const emptyTr = document.createElement('tr');
+      emptyTr.innerHTML = `<td colspan="4" class="empty-row">条件に一致するブックマークがありません（表示フィルタを「すべて表示」に切り替えると全件検索できます）</td>`;
+      resultBody.appendChild(emptyTr);
+    }
   }
 
   resultBody.addEventListener('change', (e) => {
@@ -436,10 +522,17 @@
       items[idx].checked = e.target.checked;
       e.target.closest('tr').classList.toggle('marked-delete', e.target.checked);
       updateStats();
+      if (statusFilter.value === 'selected') renderTable();
     }
   });
 
-  onlyIssues.addEventListener('change', renderTable);
+  searchInput.addEventListener('input', renderTable);
+  statusFilter.addEventListener('change', renderTable);
+  clearSearchBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    statusFilter.value = 'issues';
+    renderTable();
+  });
 
   selectErrBtn.addEventListener('click', () => {
     items.forEach(it => { if (it.isError) it.checked = true; });
@@ -576,7 +669,7 @@
   });
 
   function escapeHtml(str) {
-    return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    return str.replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
   }
 </script>
 </body>
